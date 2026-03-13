@@ -142,23 +142,7 @@ MachineTrack-dashboard.html
 
 ---
 
-## Line Count
-
-| Language | Non-blank Lines |
-|---|---|
-| HTML | ~210 |
-| CSS | ~505 |
-| JavaScript (with comments) | ~454 |
-| **HTML + JS Total** | **~664** |
-| Full file | ~1,332 |
-
-> Meets the assignment requirement of 500–700 combined HTML + JavaScript lines.
-
----
-
 ## Assignment Checklist
-
-| Requirement | Status |
 |---|---|
 | HTML, CSS, and JavaScript | ✅ |
 | Text fields and input handling | ✅ 9 form fields |
@@ -169,26 +153,12 @@ MachineTrack-dashboard.html
 | JavaScript event handling | ✅ `onclick`, `oninput`, `onchange` |
 | Arrays and objects | ✅ `reports[]` array of 12-property objects |
 
-
 ---
 
 ## Design Decisions
-
-- **Dark industrial theme** — matches the visual environment of a warehouse or factory control room, and mirrors the look of real industrial HMI (Human Machine Interface) dashboards
 - **Red / Yellow / Green colour coding** — follows standard industrial alert conventions: red = critical, yellow = warning, green = healthy
 - **RUL slider** — the Remaining Useful Life concept comes from predictive maintenance, a discipline central to Industry 4.0 that uses data to anticipate machine failure before it happens
 - **SAP PM inspiration** — the report form structure (machine ID, functional area, fault description, required action, assigned technician) mirrors the fields in a SAP PM Notification, the industry-standard format for logging equipment faults in large manufacturing facilities
-
----
-
-## Project Report
-
-A full written project report accompanies this application covering:
-
-- **Section 1** — Title, objective, target users, real-world context
-- **Section 2** — All features documented with screenshots
-- **Section 3** — Code snippets and explanations for 3 core features
-- **Section 4** — Challenges, lessons learned, and future improvement ideas
 
 ---
 
