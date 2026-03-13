@@ -143,7 +143,6 @@ MachineTrack-dashboard.html
 ---
 
 ## Assignment Checklist
-|---|---|
 | HTML, CSS, and JavaScript | ✅ |
 | Text fields and input handling | ✅ 9 form fields |
 | Buttons and click events | ✅ Submit, Resolve, Delete, Severity toggles, Export, Clear All |
