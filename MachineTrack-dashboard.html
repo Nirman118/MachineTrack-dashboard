@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; object-src 'none';" />
 <title>MachineTrack — Industrial Asset Dashboard</title>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="style.css"/>
@@ -57,7 +59,7 @@
 
     <div class="form-group">
       <label>Machine ID / Name *</label>
-      <input type="text" id="f-machine" placeholder="e.g. CNC-04, Conveyor-B2" />
+      <input type="text" id="f-machine" placeholder="e.g. CNC-04, Conveyor-B2" maxlength="100" />
     </div>
     <div class="form-group">
       <label>Functional Area *</label>
@@ -76,7 +78,7 @@
     </div>
     <div class="form-group">
       <label>Problem / Anomaly Description *</label>
-      <textarea id="f-problem" placeholder="Describe the fault or abnormal behavior observed..."></textarea>
+      <textarea id="f-problem" placeholder="Describe the fault or abnormal behavior observed..." maxlength="1000"></textarea>
     </div>
     <div class="form-group">
       <label>Required Action *</label>
@@ -91,15 +93,14 @@
     <div class="form-group">
       <label>Severity Level *</label>
       <div class="severity-group">
-        <button class="sev-btn" data-sev="low"    onclick="setSeverity(this)">Low</button>
-        <button class="sev-btn" data-sev="medium" onclick="setSeverity(this)">Medium</button>
-        <button class="sev-btn" data-sev="high"   onclick="setSeverity(this)">High</button>
+        <button class="sev-btn" data-sev="low">Low</button>
+        <button class="sev-btn" data-sev="medium">Medium</button>
+        <button class="sev-btn" data-sev="high">High</button>
       </div>
     </div>
     <div class="form-group">
       <label>Remaining Useful Life (RUL) — %</label>
       <input type="range" id="f-rul" min="0" max="100" value="75"
-        oninput="updateRulDisplay(this.value)"
         style="padding:0; border:none; background:transparent; cursor:pointer;" />
       <div class="rul-display">
         <div class="rul-bar-wrap"><div id="rul-bar"></div></div>
@@ -108,7 +109,7 @@
     </div>
     <div class="form-group">
       <label>Technician Name *</label>
-      <input type="text" id="f-tech" placeholder="e.g. J. Martinez" />
+      <input type="text" id="f-tech" placeholder="e.g. J. Martinez" maxlength="100" />
     </div>
     <div class="form-group">
       <label>Estimated Downtime (hrs)</label>
@@ -116,10 +117,10 @@
     </div>
     <div class="form-group">
       <label>Notify Team Members</label>
-      <input type="text" id="f-notify" placeholder="e.g. Supervisor, Maintenance Lead" />
+      <input type="text" id="f-notify" placeholder="e.g. Supervisor, Maintenance Lead" maxlength="200" />
     </div>
 
-    <button class="btn-submit" onclick="submitReport()">⚡ LOG ANOMALY REPORT</button>
+    <button class="btn-submit" id="btn-submit">⚡ LOG ANOMALY REPORT</button>
     <div class="val-msg" id="val-msg"></div>
   </aside>
 
@@ -131,9 +132,8 @@
       <h2>📋 Anomaly Reports Log</h2>
       <div class="toolbar-right">
         <input class="search-input" type="text" id="search-box"
-          placeholder="🔍 Search machine / problem..."
-          oninput="applyFilters()" />
-        <select class="filter-select" id="filter-area" onchange="applyFilters()">
+          placeholder="🔍 Search machine / problem..." />
+        <select class="filter-select" id="filter-area">
           <option value="">All Areas</option>
           <option>Production Line</option>
           <option>Assembly Zone</option>
@@ -145,19 +145,19 @@
           <option>Safety Systems</option>
           <option>Other</option>
         </select>
-        <select class="filter-select" id="filter-sev" onchange="applyFilters()">
+        <select class="filter-select" id="filter-sev">
           <option value="">All Severity</option>
           <option value="high">High</option>
           <option value="medium">Medium</option>
           <option value="low">Low</option>
         </select>
-        <select class="filter-select" id="filter-status" onchange="applyFilters()">
+        <select class="filter-select" id="filter-status">
           <option value="">All Status</option>
           <option value="open">Open</option>
           <option value="resolved">Resolved</option>
         </select>
-        <button class="btn-export" onclick="exportCSV()">⬇ Export CSV</button>
-        <button class="btn-clear"  onclick="clearAll()">✕ Clear All</button>
+        <button class="btn-export" id="btn-export">⬇ Export CSV</button>
+        <button class="btn-clear"  id="btn-clear">✕ Clear All</button>
       </div>
     </div>
 

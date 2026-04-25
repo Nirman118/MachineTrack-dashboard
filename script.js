@@ -55,14 +55,45 @@
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       // returning user — restore their previous session
-      reports = JSON.parse(saved);
-      reportCounter = reports.length ? Math.max(...reports.map(r => r.id)) : 0;
-    } else {
+      try {
+        reports = JSON.parse(saved);
+        reportCounter = reports.length ? Math.max(...reports.map(r => r.id)) : 0;
+      } catch (e) {
+        // corrupted storage — fall back to seed data
+        console.warn('Failed to parse stored reports, resetting to seed data:', e);
+        reports = null;
+      }
+    }
+    if (!saved || !reports) {
       // first time opening — load the demo history
       reports = SEED_DATA.map(r => Object.assign({}, r)); // shallow copy so we don't mutate SEED_DATA
       reportCounter = 15;
       save();
     }
+
+    // wire up all static event listeners here so the HTML stays free of inline handlers
+    document.getElementById('f-rul').addEventListener('input', function () { updateRulDisplay(this.value); });
+    document.querySelectorAll('.sev-btn').forEach(btn => {
+      btn.addEventListener('click', function () { setSeverity(this); });
+    });
+    document.getElementById('btn-submit').addEventListener('click', submitReport);
+    document.getElementById('search-box').addEventListener('input', applyFilters);
+    document.getElementById('filter-area').addEventListener('change', applyFilters);
+    document.getElementById('filter-sev').addEventListener('change', applyFilters);
+    document.getElementById('filter-status').addEventListener('change', applyFilters);
+    document.getElementById('btn-export').addEventListener('click', exportCSV);
+    document.getElementById('btn-clear').addEventListener('click', clearAll);
+
+    // event delegation for dynamically-created resolve / delete buttons in the table
+    document.getElementById('reports-body').addEventListener('click', function (e) {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const id = parseInt(btn.dataset.reportId, 10);
+      if (!id) return;
+      if (btn.classList.contains('resolve-btn')) resolveReport(id);
+      else if (btn.classList.contains('delete-btn')) deleteReport(id);
+    });
+
     updateClock();
     setInterval(updateClock, 1000); // tick every second
     updateRulDisplay(75);           // set RUL bar to default position
@@ -110,9 +141,13 @@
   // one as active and stores the value in selectedSeverity.
   // -----------------------------------------------------------
   function setSeverity(btn) {
+    // validate against allowlist — ignore any tampered data-sev values
+    const VALID_SEVERITIES = ['low', 'medium', 'high'];
+    const sev = btn.dataset.sev;
+    if (!VALID_SEVERITIES.includes(sev)) return;
     // clear active state from all severity buttons first
     document.querySelectorAll('.sev-btn').forEach(b => { b.className = 'sev-btn'; });
-    selectedSeverity = btn.dataset.sev; // read the data-sev attribute from the HTML
+    selectedSeverity = sev; // read the data-sev attribute from the HTML
     btn.classList.add('active-' + selectedSeverity); // e.g. adds 'active-high'
   }
 
@@ -273,10 +308,22 @@
     // lookup maps so we don't repeat if/else chains inside the loop
     const aClass = { repair:'action-repair', replace:'action-replace', inspection:'action-inspection', monitor:'action-monitor' };
     const aLabel = { repair:'Repair', replace:'Replace', inspection:'Inspection', monitor:'Monitor' };
+    // validate action against known-good values; fall back to 'Unknown' for unexpected input
+    const VALID_ACTIONS = ['repair', 'replace', 'inspection', 'monitor'];
 
     data.forEach((r, idx) => {
-      // decide RUL colour class based on percentage
-      const rulClass = r.rul < 25 ? 'critical' : r.rul < 55 ? 'warning' : 'ok';
+      // coerce id to a safe integer so it can never carry code into onclick
+      const safeId = parseInt(r.id, 10) || 0;
+
+      // decide RUL colour class based on percentage (derived locally — always safe)
+      const rulVal  = parseInt(r.rul, 10);
+      const rulClass = rulVal < 25 ? 'critical' : rulVal < 55 ? 'warning' : 'ok';
+
+      const safeAction  = VALID_ACTIONS.includes(r.action) ? r.action : null;
+      const VALID_SEV    = ['low', 'medium', 'high'];
+      const safeSev      = VALID_SEV.includes(r.severity) ? r.severity : 'low';
+      const safeStatus   = r.status === 'resolved' ? 'resolved' : 'open';
+      const statusLabel  = safeStatus === 'open' ? '● OPEN' : '✔ RESOLVED';
 
       const tr = document.createElement('tr');
       tr.style.animationDelay = (idx * 0.035) + 's'; // stagger row fade-in animation
@@ -286,23 +333,24 @@
       const problemTxt = highlight ? boldMatch(escHtml(r.problem), highlight) : escHtml(r.problem);
 
       // build the full row HTML using template literals
+      // every field from storage is passed through escHtml() before injection
       tr.innerHTML =
-        `<td style="font-family:var(--font-mono);font-size:0.75rem;color:var(--muted);font-weight:600;">#${r.id}</td>` +
+        `<td style="font-family:var(--font-mono);font-size:0.75rem;color:var(--muted);font-weight:600;">#${safeId}</td>` +
         `<td><div class="machine-name">${machineTxt}</div></td>` +
         `<td>${escHtml(r.area)}</td>` +
         `<td style="max-width:200px;color:#b8cce0;">${problemTxt}</td>` +
-        `<td><span class="action-badge ${aClass[r.action]||''}">${aLabel[r.action]||r.action}</span></td>` +
-        `<td><span class="badge badge-${r.severity}">${r.severity}</span></td>` +
-        `<td><span class="rul-cell ${rulClass}">${r.rul}%</span></td>` +
-        `<td style="font-family:var(--font-mono);font-size:0.8rem;font-weight:600;">${r.downtime}h</td>` +
+        `<td><span class="action-badge ${safeAction ? aClass[safeAction] : ''}">${safeAction ? aLabel[safeAction] : 'Unknown'}</span></td>` +
+        `<td><span class="badge badge-${safeSev}">${safeSev}</span></td>` +
+        `<td><span class="rul-cell ${rulClass}">${escHtml(String(rulVal))}%</span></td>` +
+        `<td style="font-family:var(--font-mono);font-size:0.8rem;font-weight:600;">${escHtml(String(r.downtime))}h</td>` +
         `<td>${escHtml(r.tech)}</td>` +
         `<td style="color:var(--muted);font-size:0.8rem;">${escHtml(r.notify)}</td>` +
-        `<td><span class="status-cell status-${r.status}">${r.status==='open'?'● OPEN':'✔ RESOLVED'}</span></td>` +
-        `<td style="font-family:var(--font-mono);font-size:0.7rem;color:var(--muted);white-space:nowrap;">${r.timestamp}</td>` +
+        `<td><span class="status-cell status-${safeStatus}">${statusLabel}</span></td>` +
+        `<td style="font-family:var(--font-mono);font-size:0.7rem;color:var(--muted);white-space:nowrap;">${escHtml(r.timestamp)}</td>` +
         `<td style="white-space:nowrap;">` +
-          // only show Resolve button for open reports
-          (r.status==='open' ? `<button class="resolve-btn" onclick="resolveReport(${r.id})">✔ Resolve</button>` : '') +
-          `<button class="delete-btn" onclick="deleteReport(${r.id})">✕</button></td>`;
+          // data-report-id is used by the delegated event listener on reports-body
+          (safeStatus==='open' ? `<button class="resolve-btn" data-report-id="${safeId}">✔ Resolve</button>` : '') +
+          `<button class="delete-btn" data-report-id="${safeId}">✕</button></td>`;
 
       tbody.appendChild(tr);
     });
@@ -456,10 +504,28 @@
 
 
   // -----------------------------------------------------------
+  // csvEscape(val)
+  // Prevents CSV formula injection (=, +, -, @, | prefixes that
+  // spreadsheet apps may execute as formulas) and handles commas,
+  // newlines, and embedded quotes per RFC 4180.
+  // -----------------------------------------------------------
+  function csvEscape(val) {
+    const s = String(val == null ? '' : val);
+    // prefix formula-triggering characters with a single quote
+    const safe = /^[=+\-@|]/.test(s) ? "'" + s : s;
+    // quote the cell if it contains a comma, newline, or double-quote
+    if (safe.includes(',') || safe.includes('\n') || safe.includes('"')) {
+      return '"' + safe.replace(/"/g, '""') + '"';
+    }
+    return safe;
+  }
+
+
+  // -----------------------------------------------------------
   // exportCSV()
   // Converts the reports array into a CSV string and triggers
-  // a browser file download. Problem text is wrapped in quotes
-  // to handle commas inside the description field correctly.
+  // a browser file download. Every field is sanitised through
+  // csvEscape() to prevent formula injection and handle commas.
   // -----------------------------------------------------------
   function exportCSV() {
     if (!reports.length) { showToast('No reports to export.', true); return; }
@@ -467,13 +533,12 @@
     const headers = ['ID','Machine','Area','Problem','Action','Severity','RUL%','Downtime(h)','Technician','Notify','Status','Timestamp'];
 
     const rows = reports.map(r => [
-      r.id, r.machine, r.area,
-      '"' + r.problem.replace(/"/g, '""') + '"', // escape any quotes inside the problem text
+      r.id, r.machine, r.area, r.problem,
       r.action, r.severity, r.rul, r.downtime,
       r.tech, r.notify, r.status, r.timestamp
-    ]);
+    ].map(csvEscape));
 
-    const csv  = [headers, ...rows].map(row => row.join(',')).join('\n');
+    const csv  = [headers.map(csvEscape), ...rows].map(row => row.join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
     const a    = document.createElement('a');
     a.href     = URL.createObjectURL(blob);
